@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Hộp thuốc SMS</string>
+    <string name="demo">Hop thuoc: tin nhan thu.</string>
+    <string name="send_sim">Gửi bằng SIM %1$d</string>
+    <string name="brand">HỘP THUỐC</string>
+    <string name="heading">Gửi tin nhắn</string>
+    <string name="choose_sim">SIM gửi</string>
+    <string name="sim_one">SIM 1</string>
+    <string name="sim_two">SIM 2</string>
+    <string name="recipient">Số nhận khi gửi thủ công</string>
+    <string name="content">Nội dung</string>
+    <string name="gateway">Kết nối Node-RED</string>
+</resources>

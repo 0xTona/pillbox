@@ -1,0 +1,579 @@
+<div id="pill-ui" lang="vi">
+    <!-- Tài khoản, chọn hộp và cấu hình -->
+    <div class="doseEditor" style="padding: 14px">
+        <h2 style="font-size: 20px; font-weight: 700; margin: 0 0 12px">Hộp thuốc thông minh</h2>
+        <form ng-show="!account" ng-submit="submitAuth()" class="bar" style="align-items: flex-end">
+            <label ng-if="registering">
+                Họ và tên
+                <input autocomplete="name" maxlength="100" ng-model="auth.fullName" required />
+            </label>
+            <label>
+                Tên đăng nhập
+                <input autocomplete="username" maxlength="50" ng-model="auth.username" required />
+            </label>
+            <label ng-if="!registering">
+                Mật khẩu
+                <input
+                    type="password"
+                    ng-trim="false"
+                    autocomplete="current-password"
+                    ng-model="auth.password"
+                    required
+                />
+            </label>
+            <label ng-if="registering">
+                Mật khẩu
+                <input
+                    type="password"
+                    ng-trim="false"
+                    autocomplete="new-password"
+                    ng-model="auth.password"
+                    required
+                />
+            </label>
+            <label ng-if="registering">
+                Nhập lại mật khẩu
+                <input
+                    type="password"
+                    ng-trim="false"
+                    autocomplete="new-password"
+                    ng-model="auth.confirm"
+                    required
+                />
+            </label>
+            <button type="submit" class="primary" ng-disabled="busy">
+                {{registering ? 'Tạo tài khoản' : 'Đăng nhập'}}
+            </button>
+            <button type="button" ng-click="switchAuth()" ng-disabled="busy">
+                {{registering ? 'Quay lại đăng nhập' : 'Đăng ký'}}
+            </button>
+        </form>
+        <div ng-show="account">
+            <div class="bar">
+                <strong>Tài khoản · {{account}}</strong>
+                <button type="button" ng-click="logout()" ng-disabled="busy">Đăng xuất</button>
+            </div>
+            <div class="box-panel">
+                <div class="bar" ng-show="!addingBox">
+                    <div ng-if="!boxes.length" style="flex: 1 1 230px">
+                        <h3>Chưa có hộp thuốc</h3>
+                        <p>Thêm hộp đầu tiên để đặt lịch và thử còi.</p>
+                    </div>
+                    <div ng-if="boxes.length === 1" style="flex: 1 1 200px; overflow-wrap: anywhere">
+                        <h3>{{boxes[0].name}}</h3>
+                        <p>Mã thiết bị · {{boxes[0].device_id}}</p>
+                    </div>
+                    <label ng-if="boxes.length > 1" style="flex: 1 1 230px">
+                        Hộp thuốc đang chọn
+                        <select
+                            style="display: block; margin-top: 5px; width: 100%; max-width: 440px"
+                            ng-model="pick.box"
+                            ng-options="b.id as (b.name+' · '+b.device_id) for b in boxes"
+                            ng-disabled="busy || dirty"
+                            ng-change="loadBox()"
+                        ></select>
+                    </label>
+                    <button class="primary" type="button" ng-disabled="busy || dirty" ng-click="showNewBox()">
+                        + Thêm hộp thuốc
+                    </button>
+                </div>
+                <form class="bar" ng-if="!addingBox && pick.box && ready" ng-submit="saveConfig()">
+                    <label>
+                        Ngưỡng nhiệt độ (°C)
+                        <input
+                            type="number"
+                            required
+                            min="-273.15"
+                            max="125"
+                            step="0.01"
+                            ng-model="pick.threshold"
+                            ng-disabled="busy"
+                        />
+                    </label>
+                    <label>
+                        Bắt đầu tính trễ (phút)
+                        <input
+                            type="number"
+                            required
+                            min="1"
+                            step="1"
+                            ng-model="pick.onTime"
+                            ng-disabled="busy"
+                        />
+                    </label>
+                    <label>
+                        Hạn phản hồi (phút)
+                        <input
+                            type="number"
+                            required
+                            min="2"
+                            step="1"
+                            ng-model="pick.windowMinutes"
+                            ng-disabled="busy"
+                        />
+                    </label>
+                    <button class="primary" type="submit" ng-disabled="busy">Lưu cấu hình</button>
+                    <p>
+                        Hạn phản hồi phải lớn hơn mốc tính trễ. Thay đổi thời gian chỉ áp dụng cho các cữ chưa
+                        báo.
+                    </p>
+                </form>
+                <form ng-if="addingBox" ng-submit="createBox()">
+                    <h3>Thêm hộp thuốc</h3>
+                    <div class="bar" style="align-items: flex-end; margin-top: 12px">
+                        <label>
+                            Tên hộp
+                            <input
+                                type="text"
+                                required
+                                maxlength="100"
+                                ng-model="newBox.name"
+                                placeholder="Ví dụ: Hộp của ông"
+                                ng-disabled="busy"
+                            />
+                        </label>
+                        <label>
+                            Mã thiết bị ESP32
+                            <input
+                                type="text"
+                                required
+                                maxlength="100"
+                                ng-model="newBox.device"
+                                placeholder="Ví dụ: esp32_01"
+                                ng-disabled="busy"
+                                autocomplete="off"
+                                spellcheck="false"
+                            />
+                        </label>
+                        <button class="primary" type="submit" ng-disabled="busy">Lưu hộp</button>
+                        <button type="button" ng-disabled="busy" ng-click="cancelNewBox()">Hủy</button>
+                    </div>
+                    <p style="margin-top: 10px">
+                        Nhập đúng mã thiết bị đã đặt trên ESP32, kể cả chữ hoa và chữ thường. Mỗi mã chỉ dùng
+                        cho một hộp.
+                    </p>
+                </form>
+            </div>
+        </div>
+        <p role="status" style="margin-top: 10px">{{notice}}</p>
+        <button type="button" ng-if="account && retryLoad && !busy && !addingBox" ng-click="loadBox()">
+            Tải lại lịch của hộp này
+        </button>
+    </div>
+    <!-- Lịch của hộp đang chọn -->
+    <div class="schedule" ng-show="account && pick.box && ready && !addingBox">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+            <div class="md:col-span-12 space-y-2">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-1.5">
+                        <h3 class="font-semibold text-slate-900 uppercase tracking-wider">
+                            Lịch uống thuốc hằng ngày
+                        </h3>
+                    </div>
+                    <button
+                        ng-click="testBox()"
+                        class="text-xs text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer flex items-center gap-1"
+                    >
+                        <svg
+                            class="w-3.5 h-3.5 text-slate-500"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                            />
+                        </svg>
+                        <span>Thử còi báo</span>
+                    </button>
+                </div>
+
+                <div class="doseEditor" style="margin-top: 8px">
+                    <div class="bar" style="justify-content: space-between">
+                        <strong>{{rows ? rows.length + ' cữ mỗi ngày' : 'Đang tải lịch…'}}</strong>
+                        <button type="button" ng-disabled="!rows || busy" ng-click="addDose()">
+                            + Thêm cữ
+                        </button>
+                    </div>
+                    <p ng-if="rows.length === 0" style="padding: 16px 0">
+                        Lịch trống. Chọn “Thêm cữ” để đặt giờ nhắc.
+                    </p>
+                    <div class="row" ng-repeat="row in rows track by row.key">
+                        <label style="flex: 1 1 145px">
+                            Tên cữ
+                            <input
+                                type="text"
+                                maxlength="100"
+                                required
+                                ng-model="row.name"
+                                ng-disabled="busy"
+                                ng-change="changeDose()"
+                                placeholder="Ví dụ: Sau bữa ăn"
+                            />
+                        </label>
+                        <label>
+                            Giờ nhắc
+                            <input
+                                type="time"
+                                step="60"
+                                required
+                                ng-model="row.at"
+                                ng-disabled="busy"
+                                ng-change="changeDose()"
+                            />
+                        </label>
+
+                        <button
+                            type="button"
+                            style="color: #b91c1c"
+                            ng-disabled="busy"
+                            ng-click="removeDose($index)"
+                        >
+                            Xóa
+                        </button>
+                    </div>
+                    <div class="bar" style="margin-top: 14px">
+                        <button
+                            type="button"
+                            class="primary"
+                            ng-click="saveDoses()"
+                            ng-disabled="busy || !ready"
+                        >
+                            {{saving ? 'Đang lưu…' : 'Lưu lịch'}}
+                        </button>
+                        <button type="button" ng-if="dirty" ng-disabled="busy" ng-click="restoreDoses()">
+                            Hoàn tác
+                        </button>
+                        <span role="status" aria-live="polite" ng-bind="saveNote"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Số nhận SMS của tài khoản -->
+    <section class="schedule" ng-if="account && !addingBox">
+        <h3>Cảnh báo SMS</h3>
+        <form class="bar" ng-submit="savePhone(false)">
+            <label>
+                Số nhận SMS của tài khoản
+                <input
+                    type="tel"
+                    required
+                    autocomplete="tel"
+                    maxlength="18"
+                    placeholder="09xxxxxxxx"
+                    ng-model="phone.value"
+                    ng-disabled="busy"
+                />
+            </label>
+            <button
+                class="primary"
+                type="submit"
+                ng-disabled="busy || !phone.value || phone.value===phone.saved"
+            >
+                Lưu số
+            </button>
+            <button type="button" ng-if="phone.saved" ng-click="savePhone(true)" ng-disabled="busy">
+                Gỡ số
+            </button>
+            <button
+                type="button"
+                ng-click="sendPhoneTest()"
+                ng-disabled="busy || !ready || !phone.saved || phone.value!==phone.saved"
+            >
+                Gửi SMS thử
+            </button>
+        </form>
+        <p role="status" aria-live="polite" ng-bind="phone.note"></p>
+    </section>
+    <!-- Trợ lý AI -->
+    <section class="schedule lookup" ng-if="account && !addingBox">
+        <h3>Trợ lý AI</h3>
+        <form ng-submit="ask()" style="margin-top: 12px">
+            <input
+                type="text"
+                aria-label="Câu hỏi"
+                placeholder="Nhập câu hỏi và nhấn Enter"
+                enterkeyhint="send"
+                ng-model="chat.text"
+                autocomplete="off"
+                maxlength="500"
+                required
+                ng-disabled="busy"
+            />
+        </form>
+        <div
+            class="reply"
+            role="status"
+            aria-label="Câu trả lời"
+            aria-live="polite"
+            ng-bind="chat.answer || 'Câu trả lời sẽ hiển thị ở đây.'"
+        ></div>
+    </section>
+    <!-- Dữ liệu minh họa tĩnh -->
+    <details ng-show="account" style="margin-top: 20px">
+        <summary>Dữ liệu minh họa · Chưa kết nối lịch sử và cảm biến</summary>
+        <div>
+            <div class="md:col-span-4 space-y-2">
+                <div class="flex items-center gap-1.5">
+                    <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-wider">
+                        Giám sát an toàn
+                    </h3>
+                </div>
+
+                <div class="p-2.5 rounded border border-slate-200 bg-white space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-500">Trạng thái:</span>
+                        <span class="text-emerald-600 font-medium">Bình thường (Đã uống)</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-500">Đếm trễ còi kêu:</span>
+                        <span class="font-mono text-slate-900 font-bold">00:00 (Đã ngắt)</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 pt-1 border-t border-slate-200 leading-relaxed">
+                        Minh họa cảnh báo qua SMS khi hết hạn phản hồi mà nắp hộp chưa mở.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lịch sử uống thuốc và nhiệt độ -->
+        <div class="space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center gap-1.5">
+                    <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-wider">
+                        Lịch sử uống thuốc và nhiệt độ
+                    </h3>
+                </div>
+                <div class="flex items-center gap-2 text-[11px] text-emerald-700 font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>4 bản ghi minh họa</span>
+                </div>
+            </div>
+
+            <div class="rounded border border-slate-200 bg-white overflow-x-auto text-xs">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr
+                            class="bg-slate-50 border-b border-slate-200 text-[10.5px] text-slate-500 uppercase"
+                        >
+                            <th class="p-2">Thời gian (Timestamp)</th>
+                            <th class="p-2">Sự kiện / Cữ thuốc</th>
+                            <th class="p-2">Nhiệt độ DHT11</th>
+                            <th class="p-2">Độ ẩm (%)</th>
+                            <th class="p-2">Giờ còi reo</th>
+                            <th class="p-2">Giờ mở nắp</th>
+                            <th class="p-2">Độ trễ</th>
+                            <th class="p-2">Trạng thái ghi nhận</th>
+                            <th class="p-2">Cảnh báo SMS</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-[11px]">
+                        <tr>
+                            <td class="p-2 font-mono text-slate-500">13/11/2026 08:05:12</td>
+                            <td class="p-2 font-semibold text-slate-900">Cữ Sáng (Thuốc huyết áp)</td>
+                            <td class="p-2 font-semibold text-sky-600">28.5°C</td>
+                            <td class="p-2 font-semibold text-sky-600">65%</td>
+                            <td class="p-2 font-mono">08:00:00</td>
+                            <td class="p-2 font-mono">08:05:12</td>
+                            <td class="p-2 font-semibold text-emerald-600">5 phút 12 giây</td>
+                            <td class="p-2">
+                                <span
+                                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800"
+                                >
+                                    ĐÃ UỐNG ĐÚNG GIỜ
+                                </span>
+                            </td>
+                            <td class="p-2 text-slate-400">Không (dưới 15p)</td>
+                        </tr>
+                        <tr class="bg-slate-50/50">
+                            <td class="p-2 font-mono text-slate-500">12/11/2026 19:04:18</td>
+                            <td class="p-2 font-semibold text-slate-900">Cữ Tối (Canxi bổ sung)</td>
+                            <td class="p-2 font-semibold text-sky-600">29.1°C</td>
+                            <td class="p-2 font-semibold text-sky-600">68%</td>
+                            <td class="p-2 font-mono">19:00:00</td>
+                            <td class="p-2 font-mono">19:04:18</td>
+                            <td class="p-2 font-semibold text-emerald-600">4 phút 18 giây</td>
+                            <td class="p-2">
+                                <span
+                                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800"
+                                >
+                                    ĐÃ UỐNG ĐÚNG GIỜ
+                                </span>
+                            </td>
+                            <td class="p-2 text-slate-400">Không (dưới 15p)</td>
+                        </tr>
+                        <tr>
+                            <td class="p-2 font-mono text-slate-500">12/11/2026 12:38:05</td>
+                            <td class="p-2 font-semibold text-slate-900">Cữ Trưa (Dạ dày & khớp)</td>
+                            <td class="p-2 font-semibold text-sky-600">30.2°C</td>
+                            <td class="p-2 font-semibold text-sky-600">61%</td>
+                            <td class="p-2 font-mono">12:30:00</td>
+                            <td class="p-2 font-mono">12:38:05</td>
+                            <td class="p-2 font-semibold text-amber-600">8 phút 05 giây</td>
+                            <td class="p-2">
+                                <span
+                                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800"
+                                >
+                                    ĐÃ UỐNG ĐÚNG GIỜ
+                                </span>
+                            </td>
+                            <td class="p-2 text-slate-400">Không (dưới 15p)</td>
+                        </tr>
+                        <tr class="bg-slate-50/50">
+                            <td class="p-2 font-mono text-slate-500">12/11/2026 08:11:40</td>
+                            <td class="p-2 font-semibold text-slate-900">Cữ Sáng (Thuốc huyết áp)</td>
+                            <td class="p-2 font-semibold text-sky-600">28.4°C</td>
+                            <td class="p-2 font-semibold text-sky-600">—</td>
+                            <td class="p-2 font-mono">08:00:00</td>
+                            <td class="p-2 font-mono">08:11:40</td>
+                            <td class="p-2 font-semibold text-orange-600">11 phút 40 giây</td>
+                            <td class="p-2">
+                                <span
+                                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-orange-100 text-orange-800"
+                                >
+                                    UỐNG TRỄ (&gt; 10p)
+                                </span>
+                            </td>
+                            <td class="p-2 text-slate-400">Không (dưới 15p)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Biểu đồ -->
+        <div class="space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center gap-1.5">
+                    <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-wider">
+                        Nhiệt độ và tình hình uống thuốc
+                    </h3>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <!-- Nhiệt độ 24 giờ -->
+                <div class="md:col-span-5 p-2.5 rounded border border-slate-200 bg-white space-y-1.5">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-medium text-slate-900">1. Biến thiên nhiệt độ 24h (°C)</span>
+                        <span class="text-[10px] text-rose-500 font-medium">
+                            {{ready ? "Ngưỡng "+pick.saved+"°C" : "Chưa chọn hộp"}}
+                        </span>
+                    </div>
+                    <div class="h-20 w-full pt-1">
+                        <svg class="w-full h-full" viewBox="0 0 240 60" preserveAspectRatio="none">
+                            <line x1="20" y1="36" x2="235" y2="36" stroke="#f1f5f9" stroke-width="1" />
+                            <text x="2" y="38" fill="#94a3b8" font-size="7">28°</text>
+                            <path
+                                d="M 20 40 Q 60 34, 100 37 T 180 32 T 235 34"
+                                fill="none"
+                                stroke="#0284c7"
+                                stroke-width="1.8"
+                            />
+                            <circle cx="235" cy="34" r="2.5" fill="#0284c7" />
+                        </svg>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-slate-500 font-mono px-3">
+                        <span>00:00</span>
+                        <span>12:00</span>
+                        <span>Minh họa: 28.5°C (Đèn LED đỏ: Tắt)</span>
+                    </div>
+                </div>
+
+                <!-- Độ trễ mở nắp -->
+                <div class="md:col-span-4 p-2.5 rounded border border-slate-200 bg-white space-y-1.5">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-medium text-slate-900">2. Độ trễ mở nắp sau còi (7 ngày)</span>
+                        <span class="text-[10px] text-rose-500 font-medium">Hạn phản hồi 15p</span>
+                    </div>
+                    <div class="h-20 w-full pt-1">
+                        <svg class="w-full h-full" viewBox="0 0 200 60" preserveAspectRatio="none">
+                            <line
+                                x1="10"
+                                y1="12"
+                                x2="195"
+                                y2="12"
+                                stroke="#f87171"
+                                stroke-width="1"
+                                stroke-dasharray="2"
+                            />
+                            <text x="0" y="14" fill="#ef4444" font-size="6.5">15p</text>
+                            <rect x="20" y="38" width="14" height="20" rx="1.5" fill="#0284c7" />
+                            <rect x="45" y="42" width="14" height="16" rx="1.5" fill="#0284c7" />
+                            <rect x="70" y="28" width="14" height="30" rx="1.5" fill="#0284c7" />
+                            <rect x="95" y="38" width="14" height="20" rx="1.5" fill="#0284c7" />
+                            <rect x="120" y="34" width="14" height="24" rx="1.5" fill="#0284c7" />
+                            <rect x="145" y="42" width="14" height="16" rx="1.5" fill="#0284c7" />
+                            <rect x="170" y="38" width="14" height="20" rx="1.5" fill="#10b981" />
+                            <line x1="15" y1="58" x2="195" y2="58" stroke="#cbd5e1" stroke-width="0.8" />
+                        </svg>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-slate-500 font-mono px-2">
+                        <span>T2</span>
+                        <span>T3</span>
+                        <span>T4</span>
+                        <span>T5</span>
+                        <span>T6</span>
+                        <span>T7</span>
+                        <span class="text-emerald-600 font-bold">CN</span>
+                    </div>
+                </div>
+
+                <!-- Tỉ lệ uống đúng giờ -->
+                <div
+                    class="md:col-span-3 p-2.5 rounded border border-slate-200 bg-white space-y-1.5 flex flex-col justify-between"
+                >
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-medium text-slate-900">3. Tuân thủ uống thuốc</span>
+                        <span
+                            class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded"
+                        >
+                            95%
+                        </span>
+                    </div>
+
+                    <div class="space-y-1.5 text-[11px]">
+                        <div>
+                            <div class="flex justify-between text-[10px] text-slate-500">
+                                <span>Đúng giờ (&lt;10p)</span>
+                                <span class="font-bold text-emerald-600">19/20 cữ</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-0.5">
+                                <div class="h-full bg-emerald-500 rounded-full" style="width: 95%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-[10px] text-slate-500">
+                                <span>Trễ giờ (10-15p)</span>
+                                <span class="font-bold text-amber-600">1/20 cữ</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-0.5">
+                                <div class="h-full bg-amber-500 rounded-full" style="width: 5%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-[10px] text-slate-500">
+                                <span>Bỏ cữ (kích hoạt SMS)</span>
+                                <span class="font-bold text-slate-400">0 cữ</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-0.5">
+                                <div class="h-full bg-rose-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-[10px] text-slate-500 pt-1 border-t border-slate-200">
+                        SMS khẩn cấp đã gửi:
+                        <strong>0 lần</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </details>
+</div>

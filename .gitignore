@@ -1,0 +1,7 @@
+# Giữ thông tin kết nối Supabase trên máy cá nhân.
+.env
+node_modules/
+
+# Demo, kiểm thử và script nâng cấp database cũ
+/local/
+/migrations/
