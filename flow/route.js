@@ -50,12 +50,13 @@ function routeDashboard() {
             return outputs({ phone: dashboardMessage({ phone: input.phone }) });
         case "notify":
             if (!takeRequest("sms:" + ownerId, 2, 60)) return tooManyRequests();
-            return outputs({ sms: dashboardMessage({ box: input.box }) });
+            return outputs({ sms: dashboardMessage({ box: input.box, expectedPhone: input.expectedPhone }) });
         case "add_box":
             return addBox(ownerId);
         case "boxes":
             return listBoxes(ownerId);
         case "test":
+        case "stop_buzzer":
             return withSelectedBox(selectedBox, findBoxForBuzzer);
         case "config":
             return withSelectedBox(selectedBox, loadConfig);

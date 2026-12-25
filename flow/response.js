@@ -52,11 +52,12 @@ function handleDashboardResult() {
             if (payload.length !== 1) return fail(403, "Không tìm thấy hộp thuộc tài khoản này");
             return reply(200, { settings: payload[0] });
         case "test":
+        case "stop_buzzer":
             if (payload.length !== 1) return fail(403, "Không tìm thấy hộp thuộc tài khoản này");
             if (flow.get("mqttConnected") !== true) return fail(503, "Node-RED chưa kết nối Mosquitto. Kiểm tra broker MQTT.");
             return outputs({
                 http: httpMessage(200, { ok: true }),
-                buzzers: buzzerCommand(payload[0].device_id, "TEST")
+                buzzers: buzzerCommand(payload[0].device_id, op === "test" ? "TEST" : "OFF")
             });
         case "load":
         case "save":
@@ -148,7 +149,7 @@ function handleDueDoses() {
 function buzzerCommand(deviceId, action = "ON") {
     return {
         source,
-        op: "buzzer_on",
+        op: action === "OFF" ? "buzzer_off" : "buzzer_on",
         topic: "pillbox/" + deviceId + "/buzzer/cmd",
         payload: action,
         qos: 1,

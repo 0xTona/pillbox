@@ -23,13 +23,17 @@ constexpr uint8_t ECHO_PIN = 26;
 constexpr uint8_t DHT_PIN = 27;
 constexpr uint8_t LED_PIN = 23;
 constexpr uint8_t BUZZER_PIN = 33;
-constexpr uint8_t BUZZER_ON = HIGH; // Active 5 V buzzer via an active-high driver.
-constexpr float OPEN_CM = 10.0f;
-constexpr float CLOSED_CM = 9.0f;
+constexpr bool BUZZER_ACTIVE_LOW = true; // Set true for a LOW-trigger input.
+constexpr uint8_t BUZZER_ON = BUZZER_ACTIVE_LOW ? LOW : HIGH;
+constexpr uint8_t BUZZER_OFF = BUZZER_ACTIVE_LOW ? HIGH : LOW;
+constexpr int64_t BUZZER_TEST_MS = 500;
+constexpr int64_t BUZZER_DOSE_ON_MS = 500;
+constexpr int64_t BUZZER_DOSE_OFF_MS = 500;
+constexpr float OPEN_CM = 13.0f;
+constexpr float CLOSED_CM = 12.5f;
 // Enable only if testing shows a repeatable loss of echo with the lid open.
 constexpr bool NO_ECHO_MEANS_OPEN = false;
 constexpr float DEFAULT_HOT_C = 35.0f;
-constexpr int DEFAULT_WINDOW_MINUTES = 15;
 
 char commandTopic[128], lidTopic[128], temperatureTopic[128], statusTopic[128], configTopic[128];
 
@@ -39,10 +43,10 @@ struct Event {
   char body[256];
 };
 enum class Action : uint8_t { Start, Test, Stop, Configure };
+enum class BuzzerMode : uint8_t { Idle, Test, Dose };
 struct Command {
   Action action;
   float thresholdC;
-  int windowMinutes;
 };
 struct Sensors {
   Lid lid = Lid::Unknown;
@@ -61,11 +65,9 @@ portMUX_TYPE sensorLock = portMUX_INITIALIZER_UNLOCKED;
 Sensors sensors;
 char clientId[32];
 float hotThreshold = DEFAULT_HOT_C;
-int windowMinutes = DEFAULT_WINDOW_MINUTES;
-int64_t activeUntil = 0;
 int64_t lastReminderMinute = -1;
-uint32_t beepStartedAt = 0;
-bool doseAlarm = false;
+int64_t beepStartedAt = 0;
+BuzzerMode buzzerMode = BuzzerMode::Idle;
 
 int64_t epochMs() {
   timeval now;
@@ -108,13 +110,11 @@ void onMqttMessage(String &topic, String &payload) {
   Command command{};
   if (topic == configTopic && payload.length() <= 250) {
     JsonDocument data;
-    if (deserializeJson(data, payload) || !data["temperature_threshold"].is<float>() ||
-        !data["response_window_minutes"].is<int>()) return;
+    if (deserializeJson(data, payload) || !data["temperature_threshold"].is<float>()) return;
     command.action = Action::Configure;
     command.thresholdC = data["temperature_threshold"].as<float>();
-    command.windowMinutes = data["response_window_minutes"].as<int>();
     if (!isfinite(command.thresholdC) || command.thresholdC < -273.15f ||
-        command.thresholdC > 125 || command.windowMinutes < 2) return;
+        command.thresholdC > 125) return;
   } else if (topic == commandTopic) {
       Serial.print("[MQTT] Lenh coi nhan duoc: ");
       Serial.println(payload);
@@ -131,41 +131,51 @@ void onMqttMessage(String &topic, String &payload) {
 }
 
 void stopBuzzer() {
-  activeUntil = 0;
-  doseAlarm = false;
-  digitalWrite(BUZZER_PIN, !BUZZER_ON);
+  buzzerMode = BuzzerMode::Idle;
+  digitalWrite(BUZZER_PIN, BUZZER_OFF);
 }
 
-void processCommands(uint32_t now) {
+void updateBuzzer() {
+  if (buzzerMode == BuzzerMode::Idle) return;
+  const int64_t elapsed = esp_timer_get_time() / 1000 - beepStartedAt;
+  if (buzzerMode == BuzzerMode::Test) {
+    if (elapsed >= BUZZER_TEST_MS) stopBuzzer();
+    return;
+  }
+  const int64_t period = BUZZER_DOSE_ON_MS + BUZZER_DOSE_OFF_MS;
+  digitalWrite(BUZZER_PIN, elapsed % period < BUZZER_DOSE_ON_MS ? BUZZER_ON : BUZZER_OFF);
+}
+
+void processCommands() {
   Command command;
   while (xQueueReceive(commands, &command, 0) == pdPASS) {
     if (command.action == Action::Configure) {
       hotThreshold = command.thresholdC;
-      windowMinutes = command.windowMinutes;
       continue;
     }
     if (command.action == Action::Stop) {
       stopBuzzer();
-      continue;
-    }
-    const int64_t wallTime = epochMs();
-    if (wallTime == 0) {
-      Serial.println("[COI] Bo qua lenh bat: chua dong bo gio NTP");
+      Serial.println("[COI] Da tat - lenh OFF");
       continue;
     }
     const bool isTest = command.action == Action::Test;
-    if (isTest && doseAlarm) {
-      Serial.println("[COI] Bo qua TEST: dang nhac cu thuoc");
-      continue;
-    }
-    if (!isTest) {
+    if (isTest) {
+      if (buzzerMode != BuzzerMode::Idle) {
+        Serial.println("[COI] Bo qua TEST: coi dang hoat dong");
+        continue;
+      }
+    } else {
+      const int64_t wallTime = epochMs();
+      if (wallTime == 0) {
+        Serial.println("[COI] Bo qua lenh ON: chua dong bo gio NTP");
+        continue;
+      }
       const int64_t reminderMinute = wallTime / 60000;
       if (lastReminderMinute == reminderMinute) continue;
       lastReminderMinute = reminderMinute;
     }
-    doseAlarm = !isTest;
-    beepStartedAt = now;
-    activeUntil = esp_timer_get_time() / 1000 + (isTest ? 3000LL : 60000LL * windowMinutes);
+    buzzerMode = isTest ? BuzzerMode::Test : BuzzerMode::Dose;
+    beepStartedAt = esp_timer_get_time() / 1000;
     digitalWrite(BUZZER_PIN, BUZZER_ON);
     Serial.println(isTest ? "[COI] Da bat - lenh TEST" : "[COI] Da bat - lenh ON");
   }
@@ -186,6 +196,13 @@ void sampleLid() {
   static Lid candidate = Lid::Unknown;
   static uint8_t consecutive = 0;
   const float cm = measureDistance();
+  static uint32_t lastDistanceLog = 0;
+  const uint32_t now = millis();
+  // if (now - lastDistanceLog >= 500) {
+  //   lastDistanceLog = now;
+  //   if (isfinite(cm)) Serial.printf("[HY-SRF05] Khoang cach: %.2f cm\n", cm);
+  //   else Serial.println("[HY-SRF05] Khong nhan duoc phan hoi ECHO");
+  // }
   Lid next = Lid::Unknown;
   if (!isfinite(cm)) {
     if (NO_ECHO_MEANS_OPEN) next = Lid::Open;
@@ -206,7 +223,7 @@ void sampleLid() {
   const bool opened = candidate == Lid::Open && lastKnown == Lid::Closed;
   lastKnown = candidate;
   if (!opened) return;
-  if (activeUntil) stopBuzzer();
+  if (buzzerMode == BuzzerMode::Dose) stopBuzzer();
   char timestamp[32];
   if (!isoTimestamp(timestamp, epochMs())) return;
   JsonDocument data;
@@ -360,11 +377,8 @@ void loop() {
   static uint32_t lastLid = 0;
   static uint32_t lastTemperature = 0;
   const uint32_t now = millis();
-  if (commands) processCommands(now);
-  if (activeUntil != 0) {
-    if (esp_timer_get_time() / 1000 >= activeUntil) stopBuzzer();
-    else digitalWrite(BUZZER_PIN, (now - beepStartedAt) % 1000 < 300 ? BUZZER_ON : !BUZZER_ON);
-  }
+  updateBuzzer();
+  if (commands) processCommands();
   if (events && now - lastLid >= 100) {
     lastLid = now;
     sampleLid();

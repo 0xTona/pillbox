@@ -1,4 +1,4 @@
-// Inject 5 giây → { source: "timer", op: "check_due" } → Supabase REST.
+// Inject mỗi giây → pillbox_due() ghi bỏ cữ, xếp SMS và tìm cữ đến giờ.
 // Mỗi nhịp dọn phiên hết hạn rồi gọi pillbox_due() để tìm các hộp đến giờ.
 // Supabase trả danh sách { device_id, minute_key } cho handleDueDoses() ở response.js.
 

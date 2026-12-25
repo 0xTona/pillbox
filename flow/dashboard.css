@@ -1,4 +1,22 @@
 /* Chỉ áp dụng cho Dashboard hộp thuốc, không thay đổi các widget Node-RED khác. */
+/* Node-RED đặt kích thước lưới trực tiếp trên từng lớp. Cho nội dung giãn
+   theo lịch sử và câu trả lời AI, chỉ md-content của trang cuộn dọc. */
+.masonry-container:has(> [node-id="group_unified"]:only-child) {
+    height: auto !important;
+}
+.masonry-container > [node-id="group_unified"]:only-child,
+[node-id="group_unified"] .nr-dashboard-cardcontainer,
+[node-id="group_unified"] .nr-dashboard-cardcontainer > * {
+    display: block;
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+}
+[node-id="group_unified"] .nr-dashboard-template {
+    height: auto !important;
+    overflow: visible;
+}
 #pill-ui {
     width: 100%;
     max-width: 1240px;
@@ -319,7 +337,7 @@
 /* Trợ lý AI */
 #pill-ui .lookup input {
     display: block;
-    width: 100%;
+    flex: 1 1 260px;
     min-width: 0;
 }
 #pill-ui .lookup .reply {

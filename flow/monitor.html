@@ -6,14 +6,13 @@
         <p role="status" ng-if="monitorError" ng-bind="monitorError"></p>
         <p ng-if="!monitor && !monitorError">Đang tải dữ liệu Supabase…</p>
         <div ng-if="monitor">
-            <p><strong>Node-RED → Mosquitto</strong> {{monitor.mqttConnected ? 'Đã kết nối' : 'Chưa kết nối'}}</p>
             <p>
-                <strong>ESP32 {{monitor.deviceId}}</strong> {{monitor.device.online ? 'Đang kết nối' : 'Mất kết nối'}}
+                <strong>Hộp thuốc {{monitor.boxName}}</strong> {{monitor.device.online ? 'Đang kết nối' : 'Mất kết nối'}}
                 · <strong>Nắp</strong> {{monitor.device.lid === 'open' ? 'Mở' : monitor.device.lid === 'closed' ? 'Đóng' : 'Chưa xác định'}}
-                · <strong>LED đỏ</strong> {{monitor.device.ledOn === null ? 'Chưa xác định' : monitor.device.ledOn ? 'Bật' : 'Tắt'}}
+                · <strong>Đèn cảnh báo nhiệt độ</strong> {{monitor.device.ledOn === null ? 'Chưa xác định' : monitor.device.ledOn ? 'Bật' : 'Tắt'}}
             </p>
             <p ng-if="monitor.heartbeatNote" ng-bind="monitor.heartbeatNote"></p>
-            <p ng-if="monitor.lastHeartbeat">Heartbeat gần nhất nhận lúc {{monitor.lastHeartbeat}}.</p>
+            <p ng-if="monitor.lastHeartbeat">Tín hiệu gần nhất nhận lúc {{monitor.lastHeartbeat}}.</p>
             <p ng-if="monitor.active">Chờ mở nắp cữ <strong>{{monitor.historyActive}}</strong> · Đã qua {{monitor.elapsed}}</p>
             <p ng-if="!monitor.active">Không có cữ đang chờ mở nắp.</p>
             <h4>Lịch sử uống thuốc và nhiệt độ</h4>

@@ -6,6 +6,7 @@
     let nextRowKey = 0;
     let monitorVersion = 0;
     let monitorLoading = false;
+    const smsCostLabel = "Mỗi lượt thử hoặc gửi cảnh báo SMS có giá 400đ.";
 
     // Các thao tác trên màn hình, theo thứ tự từ trên xuống.
     ui.switchAuth = switchAuth;
@@ -18,6 +19,7 @@
     ui.createBox = () => run(createBox);
     ui.saveConfig = () => run(saveConfig);
     ui.testBox = () => run(testBox);
+    ui.stopBuzzer = () => run(stopBuzzer);
 
     ui.changeDose = markEdited;
     ui.addDose = addDose;
@@ -31,9 +33,18 @@
     ui.refreshMonitor = refreshMonitor;
     const refreshTimer = setInterval(refreshMonitor, 15000);
     const clockTimer = setInterval(() => {
-        if (!ui.monitor?.active) return;
-        ui.monitor.elapsed = pillboxDuration((Date.now() + ui.monitor.clockOffset -
-            Date.parse(ui.monitor.active.alarm_at)) / 60000);
+        const monitor = ui.monitor;
+        if (!monitor) return;
+        const now = Date.now() + monitor.clockOffset;
+        // Supabase có thể đã ẩn cữ hết hạn trước khi Node-RED ghi trạng thái bỏ cữ.
+        if (monitor.active) {
+            monitor.elapsed = pillboxDuration((now - Date.parse(monitor.active.alarm_at)) / 60000);
+            if (now >= Date.parse(monitor.active.expires_at)) refreshMonitor();
+        } else if (monitor.history.some(row => row.status === "pending")) {
+            refreshMonitor();
+        } else {
+            return;
+        }
         ui.$evalAsync();
     }, 1000);
     ui.$on("$destroy", () => {
@@ -84,7 +95,7 @@
         ui.pick = {};
         ui.addingBox = false;
         ui.newBox = {};
-        ui.phone = { value: "", saved: "", note: "" };
+        ui.phone = { value: "", saved: "", note: "", costLabel: smsCostLabel };
         ui.saving = false;
         ui.retryLoad = false;
         clearBox();
@@ -176,7 +187,8 @@
         try {
             const data = await postToPillbox("monitor", { box: ui.pick.box });
             if (version !== monitorVersion) return;
-            ui.monitor = pillboxMonitorView(data);
+            const selected = ui.boxes.find(box => box.id === ui.pick.box);
+            ui.monitor = pillboxMonitorView(data, selected?.name || "");
             ui.monitorError = "";
         } catch (error) {
             if (version === monitorVersion) ui.monitorError = error.message;
@@ -211,6 +223,9 @@
 
     function applyConfig(settings) {
         ui.pick.threshold = settings.temperature_threshold;
+        // Căn bước 1°C theo phần lẻ của ngưỡng đã lưu, từ giới hạn dưới -273,15°C.
+        const thresholdCents = Math.round(ui.pick.threshold * 100);
+        ui.pick.thresholdMin = (-27315 + (thresholdCents + 27315) % 100) / 100;
         ui.pick.saved = settings.temperature_threshold;
         ui.pick.onTime = settings.on_time_minutes;
         ui.pick.windowMinutes = settings.response_window_minutes;
@@ -228,6 +243,11 @@
     async function testBox() {
         await postToPillbox("test", { box: ui.pick.box });
         ui.notice = "Đã chuyển lệnh thử còi tới Node-RED";
+    }
+
+    async function stopBuzzer() {
+        await postToPillbox("stop_buzzer", { box: ui.pick.box });
+        ui.notice = "Đã gửi lệnh tắt còi qua MQTT.";
     }
 
     // Lịch uống thuốc. savedRows là bản đã lưu, ui.rows là bản nháp trên màn hình.
@@ -316,15 +336,15 @@
     }
 
     // Số nhận SMS dùng chung cho các hộp trong tài khoản.
-    function applyPhone(phone) {
-        ui.phone.saved = phone || "";
+    function applyPhone(result) {
+        ui.phone.saved = result.phone || "";
         ui.phone.value = ui.phone.saved;
     }
 
     async function readPhone() {
         try {
             const result = await postToPillbox("read_phone");
-            applyPhone(result.phone);
+            applyPhone(result);
         } catch (error) {
             ui.phone.note = error.message;
         }
@@ -332,15 +352,21 @@
 
     async function savePhone(remove) {
         const result = await postToPillbox("save_phone", { phone: remove ? null : ui.phone.value });
-        applyPhone(result.phone);
+        applyPhone(result);
         ui.phone.note = remove ? "Đã gỡ số nhận SMS." : "Đã lưu số nhận SMS.";
     }
 
     async function sendPhoneTest() {
+        const expectedPhone = ui.phone.saved;
+        const box = ui.pick.box;
+        if (!ui.ready || !expectedPhone || ui.phone.value !== expectedPhone) return;
+        if (!window.confirm("Gửi 1 SMS thật đến " + expectedPhone + "?\n" +
+            ui.phone.costLabel)) return;
+
         ui.phone.note = "Đang gửi…";
         try {
-            const result = await postToPillbox("notify", { box: ui.pick.box });
-            ui.phone.note = result.message;
+            const result = await postToPillbox("notify", { box, expectedPhone });
+            ui.phone.note = result.message + " Hãy kiểm tra điện thoại nhận.";
         } catch (error) {
             ui.phone.note = error.name === "TimeoutError"
                 ? "Kiểm tra gateway trước khi gửi lại."

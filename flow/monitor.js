@@ -4,7 +4,7 @@ function pillboxDuration(minutes) {
     return Math.floor(seconds / 60) + " phút " + String(seconds % 60).padStart(2, "0") + " giây";
 }
 
-function pillboxMonitorView(data) {
+function pillboxMonitorView(data, boxName) {
     const dayMs = 86400000;
     const minuteMs = 60000;
     const vn = "Asia/Ho_Chi_Minh";
@@ -14,10 +14,10 @@ function pillboxMonitorView(data) {
     const dateFormat = new Intl.DateTimeFormat("vi-VN", { timeZone: vn, dateStyle: "short" });
     const clock = value => value ? timeFormat.format(new Date(value)) : "—";
     const heartbeatLabels = {
-        broker_offline: "Node-RED chưa kết nối broker.",
-        waiting: "Node-RED đang chờ heartbeat mới của hộp này.",
-        offline: "Broker đã báo ESP32 ngắt kết nối.",
-        expired: "Node-RED đã quá 35 giây chưa nhận heartbeat mới."
+        broker_offline: "Hệ thống tạm thời chưa thể nhận tín hiệu từ hộp.",
+        waiting: "Đang chờ tín hiệu mới từ hộp thuốc.",
+        offline: "Hộp thuốc đã ngắt kết nối.",
+        expired: "Đã quá 35 giây chưa nhận được tín hiệu mới."
     };
     const now = Date.parse(data.now);
     const today = Date.parse(data.today + "T00:00:00Z");
@@ -78,8 +78,7 @@ function pillboxMonitorView(data) {
     const latest = data.temperatures.at(-1);
 
     return {
-        device: data.device, mqttConnected: data.mqttConnected, active: data.active,
-        deviceId: data.device_id,
+        device: data.device, boxName, active: data.active,
         lastHeartbeat: data.device.lastHeartbeatAt ? clock(data.device.lastHeartbeatAt) : "",
         heartbeatNote: heartbeatLabels[data.device.heartbeatState] || "",
         clockOffset: now - Date.now(), history, threshold, windowMinutes,

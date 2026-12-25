@@ -10,10 +10,15 @@ if (automatic && (msg.req || msg.res)) return null;
 if (manual && !msg.req) return null;
 
 const params = {};
+let expectedPhone;
 if (manual) {
     const user = flow.get("sessions")?.[msg.sid];
     if (!Number.isSafeInteger(user?.id) || user.until <= Date.now()) return finish(401, "Phiên đã hết hạn.");
     if (!Number.isSafeInteger(msg.payload.box)) return finish(400, "Hãy chọn hộp thuốc.");
+    if (msg.payload.expectedPhone !== undefined) {
+        expectedPhone = normalizePhone(msg.payload.expectedPhone);
+        if (!expectedPhone) return finish(400, "Số nhận SMS thử không hợp lệ.");
+    }
     params.p_user_id = user.id;
     params.p_pillbox_id = msg.payload.box;
 }
@@ -28,6 +33,12 @@ try {
 
     const job = await claimJob(params);
     if (!job) return automatic ? null : finish(502, "Không tạo được yêu cầu gửi SMS.");
+    if (expectedPhone && job.recipient !== expectedPhone) {
+        await supabase("notification_logs?id=eq." + job.log_id + "&select=id", "PATCH", {
+            status: "failed", error_message: "Test cancelled: recipient changed"
+        });
+        return finish(409, "Số nhận đã thay đổi. Tải lại dashboard rồi xác nhận số mới.");
+    }
 
     const text = composeMessage(job);
     const result = await sendSms(gateway, job.recipient, text);

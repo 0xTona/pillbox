@@ -246,7 +246,7 @@ language sql security invoker set search_path = '' as $$
                          u.password_hash) = u.password_hash;
 $$;
 
--- 7. Bộ lập lịch. Node-RED gọi POST pillbox_due() mỗi 5 giây.
+-- 7. Bộ lập lịch. Node-RED gọi POST pillbox_due() mỗi giây.
 -- Trả cùng hai cột như flow đang dùng. Lặp lại trong phút không tạo thêm log.
 -- Nút thử còi không đi qua hàm này nên không tạo cữ giả.
 create function public.pillbox_due()

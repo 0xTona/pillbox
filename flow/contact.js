@@ -26,7 +26,10 @@ try {
         ? await supabase(path, "PATCH", { phone_number: phone })
         : await supabase(path);
     if (rows.length !== 1) throw new Error("Không tìm thấy tài khoản.");
-    return httpReply(200, { phone: rows[0].phone_number });
+    const rawCost = String(env.get("SMS_COST_PER_MESSAGE_VND") ?? "").trim();
+    const cost = Number(rawCost);
+    const smsCostVnd = /^\d+$/.test(rawCost) && Number.isSafeInteger(cost) ? cost : null;
+    return httpReply(200, { phone: rows[0].phone_number, smsCostVnd });
 } catch {
     return httpReply(503, { error: "Không truy cập được số điện thoại trên Supabase." });
 } finally {
