@@ -1,0 +1,54 @@
+<resources>
+    <color name="green">#00695C</color>
+    <color name="ink">#152F32</color>
+    <color name="muted">#51696C</color>
+    <color name="paper">#F2F7F6</color>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/green</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+    <style name="Line">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+    <style name="Label" parent="Line">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="Field" parent="Line">
+        <item name="android:layout_marginTop">7dp</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColorHint">#617477</item>
+        <item name="android:padding">13dp</item>
+        <item name="android:background">@drawable/field</item>
+        <item name="android:minHeight">52dp</item>
+    </style>
+    <style name="Sim" parent="Label">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:button">@null</item>
+        <item name="android:background">@drawable/choice</item>
+        <item name="android:textColor">@color/sim_text</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="Panel" parent="Line">
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">18dp</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:background">@drawable/card</item>
+    </style>
+</resources>

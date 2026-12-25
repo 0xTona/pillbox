@@ -1,0 +1,14 @@
+{
+  "name": "pillbox-merged",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=22.9.0" },
+  "scripts": {
+    "build": "node flow/build.cjs",
+    "start": "node start.cjs"
+  },
+  "dependencies": {
+    "node-red": "^4.1.0",
+    "node-red-dashboard": "3.6.6"
+  }
+}

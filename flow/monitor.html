@@ -1,0 +1,71 @@
+    <section class="schedule pillbox-monitor" ng-if="account && ready && !addingBox">
+        <div class="bar">
+            <h3>Giám sát hộp thuốc</h3>
+            <button type="button" ng-click="refreshMonitor()">Làm mới</button>
+        </div>
+        <p role="status" ng-if="monitorError" ng-bind="monitorError"></p>
+        <p ng-if="!monitor && !monitorError">Đang tải dữ liệu Supabase…</p>
+        <div ng-if="monitor">
+            <p><strong>Node-RED → Mosquitto</strong> {{monitor.mqttConnected ? 'Đã kết nối' : 'Chưa kết nối'}}</p>
+            <p>
+                <strong>ESP32 {{monitor.deviceId}}</strong> {{monitor.device.online ? 'Đang kết nối' : 'Mất kết nối'}}
+                · <strong>Nắp</strong> {{monitor.device.lid === 'open' ? 'Mở' : monitor.device.lid === 'closed' ? 'Đóng' : 'Chưa xác định'}}
+                · <strong>LED đỏ</strong> {{monitor.device.ledOn === null ? 'Chưa xác định' : monitor.device.ledOn ? 'Bật' : 'Tắt'}}
+            </p>
+            <p ng-if="monitor.heartbeatNote" ng-bind="monitor.heartbeatNote"></p>
+            <p ng-if="monitor.lastHeartbeat">Heartbeat gần nhất nhận lúc {{monitor.lastHeartbeat}}.</p>
+            <p ng-if="monitor.active">Chờ mở nắp cữ <strong>{{monitor.historyActive}}</strong> · Đã qua {{monitor.elapsed}}</p>
+            <p ng-if="!monitor.active">Không có cữ đang chờ mở nắp.</p>
+            <h4>Lịch sử uống thuốc và nhiệt độ</h4>
+            <div class="monitor-table">
+                <table>
+                    <thead><tr><th>Giờ lịch</th><th>Cữ thuốc</th><th>DHT11</th><th>Độ ẩm</th><th>Giờ nhắc</th>
+                        <th>Giờ mở nắp</th><th>Độ trễ</th><th>Trạng thái</th><th>SMS</th></tr></thead>
+                    <tbody>
+                        <tr ng-repeat="row in monitor.history track by row.id">
+                            <td>{{row.stamp}}</td><td>{{row.schedule_name}}</td>
+                            <td>{{row.temperature_c == null ? '—' : row.temperature_c + '°C'}}</td>
+                            <td>{{row.humidity_pct == null ? '—' : row.humidity_pct + '%'}}</td>
+                            <td>{{row.alarm}}</td><td>{{row.opened}}</td><td>{{row.delay}}</td>
+                            <td ng-class="row.status">{{row.statusLabel}}</td><td>{{row.smsLabel}}</td>
+                        </tr>
+                        <tr ng-if="!monitor.history.length"><td colspan="9">Chưa có lịch sử cữ thuốc.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="monitor-charts">
+                <div>
+                    <h4>Nhiệt độ 24 giờ</h4>
+                    <svg viewBox="0 0 340 113" role="img" aria-label="Nhiệt độ theo thời gian">
+                        <line x1="36" x2="326" ng-attr-y1="{{monitor.tempLine}}" ng-attr-y2="{{monitor.tempLine}}" class="monitor-limit"/>
+                        <text x="1" ng-attr-y="{{monitor.tempLine + 3}}">{{monitor.threshold}}°</text>
+                        <path ng-attr-d="{{monitor.path}}" class="monitor-temperature"/>
+                        <circle ng-if="monitor.lastPoint" ng-attr-cx="{{monitor.lastPoint.x}}" ng-attr-cy="{{monitor.lastPoint.y}}" r="3" fill="#0284c7"/>
+                        <text x="36" y="110">24h trước</text><text x="326" y="110" text-anchor="end">Hiện tại</text>
+                    </svg>
+                    <p>{{monitor.latest}}</p>
+                </div>
+                <div>
+                    <h4>Độ trễ trung bình 7 ngày</h4>
+                    <svg viewBox="0 0 340 113" role="img" aria-label="Độ trễ mở nắp theo ngày">
+                        <line x1="36" x2="326" ng-attr-y1="{{monitor.delayLine}}" ng-attr-y2="{{monitor.delayLine}}" class="monitor-limit"/>
+                        <text x="1" ng-attr-y="{{monitor.delayLine + 3}}">{{monitor.windowMinutes}}p</text>
+                        <g ng-repeat="day in monitor.days track by $index">
+                            <rect ng-attr-x="{{day.x}}" ng-attr-y="{{day.y}}" width="21" ng-attr-height="{{day.height}}" rx="2" fill="#0284c7">
+                                <title>{{day.delay === null ? 'Chưa có dữ liệu mở nắp' : (day.delay | number:1) + ' phút'}}</title>
+                            </rect>
+                            <text ng-attr-x="{{day.x + 10}}" y="110" text-anchor="middle">{{day.label}}</text>
+                        </g>
+                    </svg>
+                </div>
+                <div>
+                    <h4>Tuân thủ tuần này</h4>
+                    <p ng-if="!monitor.total">Chưa có cữ đã kết thúc.</p>
+                    <div ng-repeat="item in monitor.compliance track by item.label">
+                        <div class="monitor-meter">{{item.label}} <strong>{{item.count}}/{{monitor.total}} cữ</strong></div>
+                        <progress ng-class="item.css" max="100" ng-attr-value="{{item.percent}}" ng-attr-aria-label="{{item.label}}"></progress>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>

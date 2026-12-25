@@ -1,0 +1,317 @@
+<div id="pill-ui" lang="vi">
+    <!-- Tài khoản, chọn hộp và cấu hình -->
+    <div class="doseEditor" style="padding: 14px">
+        <h2 style="font-size: 20px; font-weight: 700; margin: 0 0 12px">Hộp thuốc thông minh</h2>
+        <form ng-show="!account" ng-submit="submitAuth()" class="bar" style="align-items: flex-end">
+            <label ng-if="registering">
+                Họ và tên
+                <input autocomplete="name" maxlength="100" ng-model="auth.fullName" required />
+            </label>
+            <label>
+                Tên đăng nhập
+                <input autocomplete="username" maxlength="50" ng-model="auth.username" required />
+            </label>
+            <label ng-if="!registering">
+                Mật khẩu
+                <input
+                    type="password"
+                    ng-trim="false"
+                    autocomplete="current-password"
+                    ng-model="auth.password"
+                    required
+                />
+            </label>
+            <label ng-if="registering">
+                Mật khẩu
+                <input
+                    type="password"
+                    ng-trim="false"
+                    autocomplete="new-password"
+                    ng-model="auth.password"
+                    required
+                />
+            </label>
+            <label ng-if="registering">
+                Nhập lại mật khẩu
+                <input
+                    type="password"
+                    ng-trim="false"
+                    autocomplete="new-password"
+                    ng-model="auth.confirm"
+                    required
+                />
+            </label>
+            <button type="submit" class="primary" ng-disabled="busy">
+                {{registering ? 'Tạo tài khoản' : 'Đăng nhập'}}
+            </button>
+            <button type="button" ng-click="switchAuth()" ng-disabled="busy">
+                {{registering ? 'Quay lại đăng nhập' : 'Đăng ký'}}
+            </button>
+        </form>
+        <div ng-show="account">
+            <div class="bar">
+                <strong>Tài khoản · {{account}}</strong>
+                <button type="button" ng-click="logout()" ng-disabled="busy">Đăng xuất</button>
+            </div>
+            <div class="box-panel">
+                <div class="bar" ng-show="!addingBox">
+                    <div ng-if="!boxes.length" style="flex: 1 1 230px">
+                        <h3>Chưa có hộp thuốc</h3>
+                        <p>Thêm hộp đầu tiên để đặt lịch và thử còi.</p>
+                    </div>
+                    <div ng-if="boxes.length === 1" style="flex: 1 1 200px; overflow-wrap: anywhere">
+                        <h3>{{boxes[0].name}}</h3>
+                        <p>Mã thiết bị · {{boxes[0].device_id}}</p>
+                    </div>
+                    <label ng-if="boxes.length > 1" style="flex: 1 1 230px">
+                        Hộp thuốc đang chọn
+                        <select
+                            style="display: block; margin-top: 5px; width: 100%; max-width: 440px"
+                            ng-model="pick.box"
+                            ng-options="b.id as (b.name+' · '+b.device_id) for b in boxes"
+                            ng-disabled="busy || dirty"
+                            ng-change="loadBox()"
+                        ></select>
+                    </label>
+                    <button class="primary" type="button" ng-disabled="busy || dirty" ng-click="showNewBox()">
+                        + Thêm hộp thuốc
+                    </button>
+                </div>
+                <form class="bar" ng-if="!addingBox && pick.box && ready" ng-submit="saveConfig()">
+                    <label>
+                        Ngưỡng nhiệt độ (°C)
+                        <input
+                            type="number"
+                            required
+                            min="-273.15"
+                            max="125"
+                            step="0.01"
+                            ng-model="pick.threshold"
+                            ng-disabled="busy"
+                        />
+                    </label>
+                    <label>
+                        Bắt đầu tính trễ (phút)
+                        <input
+                            type="number"
+                            required
+                            min="1"
+                            step="1"
+                            ng-model="pick.onTime"
+                            ng-disabled="busy"
+                        />
+                    </label>
+                    <label>
+                        Hạn phản hồi (phút)
+                        <input
+                            type="number"
+                            required
+                            min="2"
+                            step="1"
+                            ng-model="pick.windowMinutes"
+                            ng-disabled="busy"
+                        />
+                    </label>
+                    <button class="primary" type="submit" ng-disabled="busy">Lưu cấu hình</button>
+                    <p>
+                        Hạn phản hồi phải lớn hơn mốc tính trễ. Thay đổi thời gian chỉ áp dụng cho các cữ chưa
+                        báo.
+                    </p>
+                </form>
+                <form ng-if="addingBox" ng-submit="createBox()">
+                    <h3>Thêm hộp thuốc</h3>
+                    <div class="bar" style="align-items: flex-end; margin-top: 12px">
+                        <label>
+                            Tên hộp
+                            <input
+                                type="text"
+                                required
+                                maxlength="100"
+                                ng-model="newBox.name"
+                                placeholder="Ví dụ: Hộp của ông"
+                                ng-disabled="busy"
+                            />
+                        </label>
+                        <label>
+                            Mã thiết bị ESP32
+                            <input
+                                type="text"
+                                required
+                                maxlength="100"
+                                ng-model="newBox.device"
+                                placeholder="Ví dụ: esp32_01"
+                                ng-disabled="busy"
+                                autocomplete="off"
+                                spellcheck="false"
+                            />
+                        </label>
+                        <button class="primary" type="submit" ng-disabled="busy">Lưu hộp</button>
+                        <button type="button" ng-disabled="busy" ng-click="cancelNewBox()">Hủy</button>
+                    </div>
+                    <p style="margin-top: 10px">
+                        Nhập đúng mã thiết bị đã đặt trên ESP32, kể cả chữ hoa và chữ thường. Mỗi mã chỉ dùng
+                        cho một hộp.
+                    </p>
+                </form>
+            </div>
+        </div>
+        <p role="status" style="margin-top: 10px">{{notice}}</p>
+        <button type="button" ng-if="account && retryLoad && !busy && !addingBox" ng-click="loadBox()">
+            Tải lại lịch của hộp này
+        </button>
+    </div>
+    <!-- Lịch của hộp đang chọn -->
+    <div class="schedule" ng-show="account && pick.box && ready && !addingBox">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+            <div class="md:col-span-12 space-y-2">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-1.5">
+                        <h3 class="font-semibold text-slate-900 uppercase tracking-wider">
+                            Lịch uống thuốc hằng ngày
+                        </h3>
+                    </div>
+                    <button
+                        ng-click="testBox()"
+                        class="text-xs text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer flex items-center gap-1"
+                    >
+                        <svg
+                            class="w-3.5 h-3.5 text-slate-500"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                            />
+                        </svg>
+                        <span>Thử còi báo</span>
+                    </button>
+                </div>
+
+                <div class="doseEditor" style="margin-top: 8px">
+                    <div class="bar" style="justify-content: space-between">
+                        <strong>{{rows ? rows.length + ' cữ mỗi ngày' : 'Đang tải lịch…'}}</strong>
+                        <button type="button" ng-disabled="!rows || busy" ng-click="addDose()">
+                            + Thêm cữ
+                        </button>
+                    </div>
+                    <p ng-if="rows.length === 0" style="padding: 16px 0">
+                        Lịch trống. Chọn “Thêm cữ” để đặt giờ nhắc.
+                    </p>
+                    <div class="row" ng-repeat="row in rows track by row.key">
+                        <label style="flex: 1 1 145px">
+                            Tên cữ
+                            <input
+                                type="text"
+                                maxlength="100"
+                                required
+                                ng-model="row.name"
+                                ng-disabled="busy"
+                                ng-change="changeDose()"
+                                placeholder="Ví dụ: Sau bữa ăn"
+                            />
+                        </label>
+                        <label>
+                            Giờ nhắc
+                            <input
+                                type="time"
+                                step="60"
+                                required
+                                ng-model="row.at"
+                                ng-disabled="busy"
+                                ng-change="changeDose()"
+                            />
+                        </label>
+
+                        <button
+                            type="button"
+                            style="color: #b91c1c"
+                            ng-disabled="busy"
+                            ng-click="removeDose($index)"
+                        >
+                            Xóa
+                        </button>
+                    </div>
+                    <div class="bar" style="margin-top: 14px">
+                        <button
+                            type="button"
+                            class="primary"
+                            ng-click="saveDoses()"
+                            ng-disabled="busy || !ready"
+                        >
+                            {{saving ? 'Đang lưu…' : 'Lưu lịch'}}
+                        </button>
+                        <button type="button" ng-if="dirty" ng-disabled="busy" ng-click="restoreDoses()">
+                            Hoàn tác
+                        </button>
+                        <span role="status" aria-live="polite" ng-bind="saveNote"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Số nhận SMS của tài khoản -->
+    <section class="schedule" ng-if="account && !addingBox">
+        <h3>Cảnh báo SMS</h3>
+        <form class="bar" ng-submit="savePhone(false)">
+            <label>
+                Số nhận SMS của tài khoản
+                <input
+                    type="tel"
+                    required
+                    autocomplete="tel"
+                    maxlength="18"
+                    placeholder="09xxxxxxxx"
+                    ng-model="phone.value"
+                    ng-disabled="busy"
+                />
+            </label>
+            <button
+                class="primary"
+                type="submit"
+                ng-disabled="busy || !phone.value || phone.value===phone.saved"
+            >
+                Lưu số
+            </button>
+            <button type="button" ng-if="phone.saved" ng-click="savePhone(true)" ng-disabled="busy">
+                Gỡ số
+            </button>
+            <button
+                type="button"
+                ng-click="sendPhoneTest()"
+                ng-disabled="busy || !ready || !phone.saved || phone.value!==phone.saved"
+            >
+                Gửi SMS thử
+            </button>
+        </form>
+        <p role="status" aria-live="polite" ng-bind="phone.note"></p>
+    </section>
+    <!-- Trợ lý AI -->
+    <section class="schedule lookup" ng-if="account && !addingBox">
+        <h3>Trợ lý AI</h3>
+        <form ng-submit="ask()" style="margin-top: 12px">
+            <input
+                type="text"
+                aria-label="Câu hỏi"
+                placeholder="Nhập câu hỏi và nhấn Enter"
+                enterkeyhint="send"
+                ng-model="chat.text"
+                autocomplete="off"
+                maxlength="500"
+                required
+                ng-disabled="busy"
+            />
+        </form>
+        <div
+            class="reply"
+            role="status"
+            aria-label="Câu trả lời"
+            aria-live="polite"
+            ng-bind="chat.answer || 'Câu trả lời sẽ hiển thị ở đây.'"
+        ></div>
+    </section>
+    <!-- LIVE_MONITOR -->
+</div>

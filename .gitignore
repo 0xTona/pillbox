@@ -1,0 +1,10 @@
+# Giữ thông tin kết nối Supabase trên máy cá nhân.
+.env
+node_modules/
+.config*.json*
+*_cred.json
+.pillbox-flow.json.backup
+
+# Demo, kiểm thử và script nâng cấp database cũ
+/local/
+/migrations/

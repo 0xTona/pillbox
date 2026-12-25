@@ -1,0 +1,349 @@
+/* Chỉ áp dụng cho Dashboard hộp thuốc, không thay đổi các widget Node-RED khác. */
+#pill-ui {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: clamp(8px, 1.6vw, 22px);
+    font: 14px/1.5 "Segoe UI", Arial, sans-serif;
+    color: #203348;
+    background: #f3f7fa;
+    white-space: normal;
+    container-type: inline-size;
+}
+#pill-ui,
+#pill-ui * {
+    box-sizing: border-box;
+}
+#pill-ui h2,
+#pill-ui h3,
+#pill-ui p {
+    margin: 0;
+}
+#pill-ui h3 {
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 650;
+    color: #143650;
+}
+#pill-ui > .doseEditor,
+#pill-ui > .schedule,
+#pill-ui details > div {
+    padding: 18px;
+    border: 1px solid #dce5ee;
+    border-radius: 14px;
+    background: white;
+    min-width: 0;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 4px #22496506;
+}
+
+/* Bố cục các hàng và nhóm nút */
+#pill-ui .flex,
+#pill-ui .bar,
+#pill-ui .row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+#pill-ui .justify-between {
+    justify-content: space-between;
+}
+#pill-ui .flex-col {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+}
+#pill-ui .flex-1 {
+    flex: 1;
+    min-width: 130px;
+}
+#pill-ui .bar strong {
+    margin-right: auto;
+}
+#pill-ui .row {
+    align-items: flex-end;
+    padding: 12px 0;
+    border-bottom: 1px solid #e2ebf1;
+}
+
+/* Biểu mẫu */
+#pill-ui label {
+    min-width: 0;
+    color: #40556a;
+    font-weight: 600;
+    font-size: 13px;
+}
+#pill-ui form label {
+    flex: 1 1 175px;
+}
+#pill-ui input,
+#pill-ui button,
+#pill-ui select {
+    max-width: 100%;
+    border: 1px solid #c7d5e2;
+    padding: 8px 12px;
+    background: white;
+    color: #173950;
+    border-radius: 8px;
+    font: inherit;
+    line-height: 20px;
+    min-height: 40px;
+}
+#pill-ui label input {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+    font-weight: 400;
+    font-size: 14px;
+}
+#pill-ui button {
+    font-weight: 600;
+    cursor: pointer;
+}
+#pill-ui button:hover:not(:disabled) {
+    background: #e0f2fe;
+    color: #075985;
+    border-color: #7cbad5;
+}
+#pill-ui button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+#pill-ui .primary,
+#pill-ui .bg-slate-900 {
+    background: #036b94;
+    border-color: #036b94;
+    color: white;
+}
+#pill-ui button svg {
+    width: 17px;
+    height: 17px;
+}
+#pill-ui [role="status"] {
+    color: #036b94;
+}
+#pill-ui [role="status"]:empty {
+    display: none;
+}
+
+/* Phần dữ liệu minh họa có thể thu gọn */
+#pill-ui summary {
+    cursor: pointer;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: #e2edf5;
+    color: #28506b;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+#pill-ui details .space-y-2 > * + * {
+    margin-top: 10px;
+}
+#pill-ui details .border:not(.overflow-x-auto) {
+    padding: 14px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e5ecf3;
+}
+#pill-ui details .border-t:not([class*="pt-2"]) {
+    border-top: 1px solid #dfe8ef;
+    padding: 9px 0 0;
+    margin-top: 10px;
+}
+#pill-ui details .text-slate-500,
+#pill-ui details .text-slate-400 {
+    color: #536b80;
+    font-size: 12px;
+}
+#pill-ui .text-emerald-600,
+#pill-ui .text-emerald-700 {
+    color: #08765b;
+}
+#pill-ui .text-rose-500 {
+    color: #be2444;
+}
+#pill-ui .text-amber-600 {
+    color: #a35608;
+}
+#pill-ui .font-bold,
+#pill-ui .font-semibold,
+#pill-ui .font-medium {
+    font-weight: 600;
+}
+#pill-ui .text-xs {
+    font-size: 13px;
+}
+#pill-ui .text-sky-600 {
+    color: #036b94;
+}
+/* Bảng tự cuộn ngang trong thẻ, không kéo giãn toàn trang. */
+#pill-ui .overflow-x-auto {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid #dee7f0;
+    border-radius: 10px;
+}
+#pill-ui table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+#pill-ui th,
+#pill-ui td {
+    padding: 12px 11px;
+    border-bottom: 1px solid #e4ecf2;
+    line-height: 1.5;
+    text-align: left;
+}
+#pill-ui th {
+    background: #edf3f8;
+    color: #375369;
+    font-weight: 650;
+}
+#pill-ui tbody tr:nth-child(even) {
+    background: #f8fbfd;
+}
+#pill-ui tbody tr:hover {
+    background: #edf8fb;
+}
+#pill-ui td span {
+    display: inline-block;
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 6px;
+    background: #fff1ce;
+    color: #915408;
+}
+#pill-ui td .bg-emerald-100 {
+    background: #d9f5ec;
+    color: #09644e;
+}
+/* Biểu đồ có khung riêng, không dùng chiều cao tự động theo toàn trang. */
+#pill-ui details .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    gap: 12px;
+}
+#pill-ui details .grid > div {
+    min-width: 0;
+}
+#pill-ui details .grid .flex {
+    gap: 4px;
+}
+#pill-ui details .grid svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+#pill-ui details .h-20 {
+    height: 108px;
+    margin: 12px 0 6px;
+}
+#pill-ui details .grid .rounded-full {
+    height: 7px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+#pill-ui .bg-slate-100 {
+    background: #dee7ef;
+    margin: 4px 0 9px;
+}
+#pill-ui .bg-emerald-500 {
+    background: #12a67c;
+}
+#pill-ui .bg-amber-500 {
+    background: #e59628;
+}
+#pill-ui .bg-rose-500 {
+    background: #e05265;
+}
+#pill-ui .bg-emerald-50 {
+    background: #d9f5ec;
+    padding: 3px 7px;
+    border-radius: 6px;
+}
+#pill-ui details .mb-2 {
+    margin-bottom: 10px;
+}
+#pill-ui details .leading-relaxed {
+    line-height: 1.6;
+}
+
+/* Khi không đủ chỗ, xếp biểu đồ và biểu mẫu theo chiều dọc */
+@container (max-width:880px) {
+    #pill-ui details .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #pill-ui details .h-20 {
+        max-width: 480px;
+        margin: 12px auto;
+    }
+}
+@container (max-width:520px) {
+    #pill-ui > .schedule,
+    #pill-ui details > div {
+        padding: 10px;
+    }
+    #pill-ui .bar select,
+    #pill-ui form label {
+        flex-basis: 100%;
+    }
+    #pill-ui .row label:first-child {
+        flex-basis: 100% !important;
+    }
+}
+
+/* Chọn hộp thuốc */
+#pill-ui .box-panel {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 10px;
+    background: #f1f7fb;
+    border: 1px solid #d4e6f0;
+}
+#pill-ui .box-panel p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #4e6478;
+}
+#pill-ui .box-panel label {
+    max-width: 100%;
+}
+
+/* Trợ lý AI */
+#pill-ui .lookup input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+#pill-ui .lookup .reply {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: #eef7fb;
+    border-radius: 10px;
+    line-height: 1.8;
+    color: #184762;
+}
+.pillbox-monitor h4 { margin: 12px 0 6px; }
+.pillbox-monitor .monitor-table { overflow-x: auto; }
+.pillbox-monitor table { width: 100%; border-collapse: collapse; text-align: left; }
+.pillbox-monitor th, .pillbox-monitor td { padding: 8px; border-bottom: 1px solid #dce4ed; }
+.pillbox-monitor .monitor-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 12px; }
+.pillbox-monitor .monitor-charts > div { border: 1px solid #dce4ed; border-radius: 8px; padding: 10px; }
+.pillbox-monitor svg { width: 100%; }
+.pillbox-monitor svg text { font-size: 10px; fill: #475569; }
+.pillbox-monitor .monitor-limit { stroke: #e11d48; stroke-dasharray: 4 3; }
+.pillbox-monitor .monitor-temperature { fill: none; stroke: #0284c7; stroke-width: 2; stroke-linecap: round; }
+.pillbox-monitor .monitor-meter { display: flex; justify-content: space-between; gap: 6px; }
+.pillbox-monitor progress { width: 100%; accent-color: #0284c7; }
+.pillbox-monitor .on_time { color: #047857; accent-color: #047857; }
+.pillbox-monitor .late { color: #a16207; accent-color: #a16207; }
+.pillbox-monitor .missed { color: #be123c; accent-color: #be123c; }
